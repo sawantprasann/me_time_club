@@ -103,7 +103,7 @@ class _SessionClient extends http.BaseClient {
 
 class ApiService {
   /// Server origin. Change this when the host changes; every API and media URL uses it.
-  static const String serverHost = 'http://139.59.23.15';
+  static const String serverHost = 'http://143.110.179.57';
 
   /// Versioned API root (`/api/v1/...`).
   static const String apiBase = '$serverHost/api/v1';
