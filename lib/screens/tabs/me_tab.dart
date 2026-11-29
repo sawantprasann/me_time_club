@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../theme/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../models/user_profile.dart';
@@ -107,6 +108,21 @@ class _MeTabState extends State<MeTab> {
   void _scheduleSave() {
     _letterSaveTimer?.cancel();
     _letterSaveTimer = Timer(const Duration(milliseconds: 1500), _saveLetter);
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.parse('${ApiService.serverHost}/privacy');
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (error) {
+      debugPrint('[PRIVACY LINK ERROR] $error');
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not open the privacy policy. Please try again.'),
+      ),
+    );
   }
 
   void _confirmDeleteAccount() {
@@ -460,6 +476,14 @@ class _MeTabState extends State<MeTab> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: _openPrivacyPolicy,
+              child: Text(
+                'Privacy Policy',
+                style: AppTypography.lato700(13, t.muted),
               ),
             ),
             const SizedBox(height: 8),
