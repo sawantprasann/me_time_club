@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>899718977367-ea3i3p9fos2f5733tn6pmg5ejpaqhquv.apps.googleusercontent.com</string>
+	<string>899718977367-ga02ji9dbirf6vb6qf11ara0a0f9ndla.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.899718977367-ea3i3p9fos2f5733tn6pmg5ejpaqhquv</string>
+	<string>com.googleusercontent.apps.899718977367-ga02ji9dbirf6vb6qf11ara0a0f9ndla</string>
 	<key>API_KEY</key>
 	<string>AIzaSyDmIczVRTi_cVVwXCqnbEkX-zaiPqiWidI</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +13,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.metimeclub.meTimeClub</string>
+	<string>com.momtimeclub.app</string>
 	<key>PROJECT_ID</key>
 	<string>me-time-club</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:899718977367:ios:5ce41506cd3e5e6cbd9012</string>
+	<string>1:899718977367:ios:e99ea0d16c4b83bebd9012</string>
 </dict>
 </plist>
