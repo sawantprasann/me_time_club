@@ -1767,15 +1767,23 @@ class ApiService {
       print('[API RESPONSE] ${response.statusCode} POST $url');
       print('[API RESPONSE BODY] ${response.body}');
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return jsonDecode(response.body) as Map<String, dynamic>;
-      }
       final decoded = jsonDecode(response.body);
-      final errorMsg =
-          decoded is Map && decoded['error'] != null
-              ? decoded['error'].toString()
-              : 'Failed to send response.';
-      throw ApiException(errorMsg);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return decoded as Map<String, dynamic>;
+      }
+      var errorMsg = 'Failed to send response.';
+      String? code;
+      if (decoded is Map) {
+        if (decoded['error'] != null) {
+          errorMsg = decoded['error'].toString();
+        } else if (decoded['errors'] is List) {
+          errorMsg = (decoded['errors'] as List).join(', ');
+        } else if (decoded['errors'] != null) {
+          errorMsg = decoded['errors'].toString();
+        }
+        code = decoded['code']?.toString();
+      }
+      throw ApiException(errorMsg, code: code);
     } on http.ClientException catch (e) {
       print('[API ERROR] ClientException: ${e.message}');
       throw ApiException(
@@ -2254,5 +2262,138 @@ class ApiService {
       if (e is ApiException) rethrow;
       throw ApiException('An unexpected error occurred: ${e.toString()}');
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Circle safety: report, block, community guidelines
+  // ---------------------------------------------------------------------------
+
+  static Future<Map<String, dynamic>> _safetyRequest(
+    String method,
+    String path,
+    String token, {
+    Map<String, dynamic>? body,
+  }) async {
+    final url = '$apiBase$path';
+    print('[API REQUEST] $method $url');
+    final headers = {
+      'accept': 'application/json',
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token',
+    };
+    try {
+      final uri = Uri.parse(url);
+      final http.Response response;
+      switch (method) {
+        case 'GET':
+          response = await _client.get(uri, headers: headers);
+        case 'DELETE':
+          response = await _client.delete(uri, headers: headers);
+        default:
+          response = await _client.post(
+            uri,
+            headers: headers,
+            body: jsonEncode(body ?? <String, dynamic>{}),
+          );
+      }
+      print('[API RESPONSE] ${response.statusCode} $method $url');
+
+      final raw = response.body.trim();
+      final decoded = raw.isEmpty ? <String, dynamic>{} : jsonDecode(raw);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      }
+      var message = 'Something went wrong. Please try again.';
+      String? code;
+      if (decoded is Map) {
+        if (decoded['error'] != null) {
+          message = decoded['error'].toString();
+        } else if (decoded['errors'] is List) {
+          message = (decoded['errors'] as List).join(', ');
+        }
+        code = decoded['code']?.toString();
+      }
+      throw ApiException(message, code: code);
+    } on http.ClientException catch (e) {
+      print('[API ERROR] ClientException: ${e.message}');
+      throw ApiException(
+        'Network error: Please check your internet connection.',
+      );
+    } catch (e) {
+      print('[API ERROR] Exception: ${e.toString()}');
+      if (e is ApiException) rethrow;
+      throw ApiException('An unexpected error occurred: ${e.toString()}');
+    }
+  }
+
+  /// Reports a Circle post, or one of its comments when [commentId] is set.
+  /// Endpoint: POST /api/v1/circle_posts/:id[/comments/:commentId]/report
+  static Future<void> reportCircleContent({
+    required String token,
+    required String postId,
+    int? commentId,
+    required String reason,
+    String? details,
+  }) async {
+    final path = commentId == null
+        ? '/circle_posts/$postId/report'
+        : '/circle_posts/$postId/comments/$commentId/report';
+    await _safetyRequest(
+      'POST',
+      path,
+      token,
+      body: {
+        'reason': reason,
+        if (details != null && details.trim().isNotEmpty)
+          'details': details.trim(),
+      },
+    );
+  }
+
+  /// Blocks the author of a post, or of one of its comments.
+  /// Endpoint: POST /api/v1/circle_posts/:id[/comments/:commentId]/block
+  static Future<void> blockCircleAuthor({
+    required String token,
+    required String postId,
+    int? commentId,
+  }) async {
+    final path = commentId == null
+        ? '/circle_posts/$postId/block'
+        : '/circle_posts/$postId/comments/$commentId/block';
+    await _safetyRequest('POST', path, token);
+  }
+
+  /// The members this user has blocked. Labels never reveal anonymous authors.
+  /// Endpoint: GET /api/v1/blocks
+  static Future<List<Map<String, dynamic>>> getBlockedMembers({
+    required String token,
+  }) async {
+    final result = await _safetyRequest('GET', '/blocks', token);
+    final blocks = result['blocks'];
+    if (blocks is! List) return [];
+    return blocks
+        .whereType<Map>()
+        .map((b) => Map<String, dynamic>.from(b))
+        .toList();
+  }
+
+  /// Endpoint: DELETE /api/v1/blocks/:id
+  static Future<void> unblockMember({
+    required String token,
+    required int blockId,
+  }) async {
+    await _safetyRequest('DELETE', '/blocks/$blockId', token);
+  }
+
+  /// Whether this member has accepted the Community Guidelines.
+  /// Endpoint: GET /api/v1/terms
+  static Future<bool> getTermsAccepted({required String token}) async {
+    final result = await _safetyRequest('GET', '/terms', token);
+    return result['accepted'] == true;
+  }
+
+  /// Endpoint: POST /api/v1/terms/accept
+  static Future<void> acceptTerms({required String token}) async {
+    await _safetyRequest('POST', '/terms/accept', token);
   }
 }
