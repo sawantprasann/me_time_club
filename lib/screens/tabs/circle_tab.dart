@@ -534,8 +534,7 @@ class _CircleTabState extends State<CircleTab> {
     myMoods: post.myMoods,
     feelings: post.feelings,
     onSendReply: (draft) async {
-      if (post.id == null) return null;
-      if (!await _ensureTerms()) return null;
+      if (post.id == null || !await _ensureTerms()) throw const ReplyCancelled();
       final updatedPost = await ApiService.respondToCirclePost(
         token: widget.user.token ?? '',
         postId: post.id!,

@@ -80,6 +80,12 @@ class CircleReply {
   }
 }
 
+/// The member left the reply unsent, for example by dismissing the guidelines.
+/// Callers should keep the draft and not show an error.
+class ReplyCancelled implements Exception {
+  const ReplyCancelled();
+}
+
 /// Proposed request content; no request is made until the replies API is ready.
 class CircleResponseDraft {
   final String body;

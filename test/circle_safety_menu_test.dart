@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:me_time_club/models/circle_response.dart';
+import 'package:me_time_club/services/api_service.dart';
 import 'package:me_time_club/theme/tokens.dart';
 import 'package:me_time_club/widgets/circle_post_card.dart';
 
@@ -81,5 +82,63 @@ void main() {
     await tester.tap(find.text('Report comment'));
     await tester.pumpAndSettle();
     expect(reported?.id, 1);
+  });
+
+  testWidgets('keeps a reply when the member dismisses the guidelines', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CirclePostCard(
+              t: AppTokens.day,
+              author: 'a mama',
+              body: 'A hard night.',
+              time: '1h ago',
+              onSendReply: (_) async => throw const ReplyCancelled(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Respond'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Still here');
+    await tester.pump();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Still here'), findsOneWidget);
+    expect(find.textContaining('could not be sent'), findsNothing);
+  });
+
+  testWidgets('shows the server message when a reply is rejected', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CirclePostCard(
+              t: AppTokens.day,
+              author: 'a mama',
+              body: 'A hard night.',
+              time: '1h ago',
+              onSendReply: (_) async => throw ApiException(
+                "That language isn't allowed in Circle. Please keep it kind.",
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Respond'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'kill yourself');
+    await tester.pump();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("isn't allowed"), findsOneWidget);
+    expect(find.text('kill yourself'), findsOneWidget);
   });
 }

@@ -1767,15 +1767,23 @@ class ApiService {
       print('[API RESPONSE] ${response.statusCode} POST $url');
       print('[API RESPONSE BODY] ${response.body}');
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return jsonDecode(response.body) as Map<String, dynamic>;
-      }
       final decoded = jsonDecode(response.body);
-      final errorMsg =
-          decoded is Map && decoded['error'] != null
-              ? decoded['error'].toString()
-              : 'Failed to send response.';
-      throw ApiException(errorMsg);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return decoded as Map<String, dynamic>;
+      }
+      var errorMsg = 'Failed to send response.';
+      String? code;
+      if (decoded is Map) {
+        if (decoded['error'] != null) {
+          errorMsg = decoded['error'].toString();
+        } else if (decoded['errors'] is List) {
+          errorMsg = (decoded['errors'] as List).join(', ');
+        } else if (decoded['errors'] != null) {
+          errorMsg = decoded['errors'].toString();
+        }
+        code = decoded['code']?.toString();
+      }
+      throw ApiException(errorMsg, code: code);
     } on http.ClientException catch (e) {
       print('[API ERROR] ClientException: ${e.message}');
       throw ApiException(

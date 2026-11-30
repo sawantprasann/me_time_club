@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../icons/app_icons.dart';
 import '../models/circle_response.dart';
+import '../services/api_service.dart';
 import '../theme/tokens.dart';
 import 'shared_widgets.dart';
 
@@ -277,10 +278,14 @@ class _CirclePostCardState extends State<CirclePostCard> {
         if (!_replyFocus.hasFocus) _replyFocus.requestFocus();
         _revealComposer();
       }
-    } catch (_) {
+    } on ReplyCancelled {
+      // Guidelines were dismissed. Keep the text and feeling chips as they were.
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _error = 'Your response could not be sent. Please try again.';
+          _error = e is ApiException
+              ? e.message
+              : 'Your response could not be sent. Please try again.';
         });
       }
     } finally {
