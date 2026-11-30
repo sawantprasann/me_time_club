@@ -50,6 +50,22 @@ class _BlockedMembersScreenState extends State<BlockedMembersScreen> {
     }
   }
 
+  String _blockedWhen(dynamic raw) {
+    final created = DateTime.tryParse(raw?.toString() ?? '');
+    if (created == null) return 'Blocked';
+    final local = created.toLocal();
+    final diff = DateTime.now().difference(local);
+    if (diff.inMinutes < 1) return 'Blocked just now';
+    if (diff.inHours < 1) return 'Blocked ${diff.inMinutes}m ago';
+    if (diff.inDays < 1) return 'Blocked ${diff.inHours}h ago';
+    if (diff.inDays < 7) return 'Blocked ${diff.inDays}d ago';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return 'Blocked ${local.day} ${months[local.month - 1]}';
+  }
+
   Future<void> _unblock(Map<String, dynamic> block) async {
     final id = block['id'];
     if (id is! int) return;
@@ -127,15 +143,18 @@ class _BlockedMembersScreenState extends State<BlockedMembersScreen> {
               separatorBuilder: (_, _) => Divider(color: t.border, height: 1),
               itemBuilder: (_, i) {
                 final block = _blocks[i];
+                final snippet = block['snippet']?.toString().trim() ?? '';
+                final when = _blockedWhen(block['created_at']);
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
+                  isThreeLine: snippet.isNotEmpty,
                   title: Text(
                     block['label']?.toString() ?? 'a mama',
                     style: AppTypography.lato700(14, t.text),
                   ),
                   subtitle: Text(
-                    'Blocked',
-                    style: AppTypography.lato400(12, t.muted),
+                    snippet.isEmpty ? when : '“$snippet”\n$when',
+                    style: AppTypography.lato400(13, t.muted, height: 1.4),
                   ),
                   trailing: TextButton(
                     onPressed: () => _unblock(block),
