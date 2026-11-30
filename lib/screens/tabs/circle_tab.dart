@@ -8,6 +8,7 @@ import '../../services/api_service.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/voice_text_input.dart';
 import '../../widgets/circle_post_card.dart';
+import '../../widgets/community_sheets.dart';
 
 class CircleTab extends StatefulWidget {
   final UserProfile user;
@@ -36,6 +37,7 @@ class _CircleTabState extends State<CircleTab> {
   bool _loadingPosts = false;
   final List<_Post> _posts = [];
   final List<CircleMood> _moods = [];
+  bool? _termsAccepted;
 
   AppTokens get t => widget.t;
 
@@ -162,8 +164,114 @@ class _CircleTabState extends State<CircleTab> {
     }
   }
 
+  /// Members agree to the Community Guidelines once, before posting or replying.
+  Future<bool> _ensureTerms() async {
+    final token = widget.user.token ?? '';
+    if (_termsAccepted != true) {
+      try {
+        _termsAccepted = await ApiService.getTermsAccepted(token: token);
+      } on UnauthorizedException {
+        return false;
+      } catch (e) {
+        debugPrint('[TERMS CHECK ERROR] $e');
+      }
+    }
+    if (_termsAccepted == true) return true;
+    if (!mounted) return false;
+
+    final agreed = await showCommunityGuidelines(context, t);
+    if (!agreed) return false;
+    try {
+      await ApiService.acceptTerms(token: token);
+      _termsAccepted = true;
+      return true;
+    } on UnauthorizedException {
+      return false;
+    } catch (e) {
+      debugPrint('[TERMS ACCEPT ERROR] $e');
+      _showMessage('Could not save your agreement. Please try again.');
+      return false;
+    }
+  }
+
+  void _showMessage(String text, {bool error = true}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        backgroundColor: error ? Colors.redAccent : null,
+      ),
+    );
+  }
+
+  /// Report a post or comment. It disappears for this member straight away.
+  Future<void> _report(
+    _Post post, {
+    CircleReply? reply,
+  }) async {
+    final postId = post.id;
+    if (postId == null) return;
+    final choice = await showReportSheet(
+      context,
+      t,
+      what: reply == null ? 'post' : 'comment',
+    );
+    if (choice == null || !mounted) return;
+    try {
+      await ApiService.reportCircleContent(
+        token: widget.user.token ?? '',
+        postId: postId,
+        commentId: reply?.id,
+        reason: choice.reason,
+        details: choice.details,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (reply == null) {
+          _posts.remove(post);
+        } else {
+          post.replies.remove(reply);
+        }
+      });
+      _showMessage(
+        'Thanks. We\'ll review this within 24 hours. It is hidden for you now.',
+        error: false,
+      );
+    } on UnauthorizedException {
+      return;
+    } catch (e) {
+      debugPrint('[REPORT ERROR] $e');
+      _showMessage(e is ApiException ? e.message : 'Could not send the report.');
+    }
+  }
+
+  /// Block the author of a post or comment. Anonymous authors stay anonymous.
+  Future<void> _block(
+    _Post post, {
+    CircleReply? reply,
+  }) async {
+    final postId = post.id;
+    if (postId == null) return;
+    if (!await confirmBlockMember(context, t) || !mounted) return;
+    try {
+      await ApiService.blockCircleAuthor(
+        token: widget.user.token ?? '',
+        postId: postId,
+        commentId: reply?.id,
+      );
+      await _loadPosts(showSpinner: false);
+      _showMessage('Blocked. You won\'t see each other in Circle.', error: false);
+    } on UnauthorizedException {
+      return;
+    } catch (e) {
+      debugPrint('[BLOCK ERROR] $e');
+      _showMessage(e is ApiException ? e.message : 'Could not block this member.');
+    }
+  }
+
   void _sharePost() async {
     if (_newPost.trim().isEmpty) return;
+    if (!await _ensureTerms()) return;
     final bodyText = _newPost.trim();
     final showName = _showName;
     setState(() => _newPost = '');
@@ -416,6 +524,10 @@ class _CircleTabState extends State<CircleTab> {
     mine: post.mine,
     onDeletePost: post.mine && post.id != null ? () => _deletePost(post) : null,
     onDeleteComment: (reply) => _deleteComment(post, reply),
+    onReportPost: post.id != null ? () => _report(post) : null,
+    onBlockPost: post.id != null ? () => _block(post) : null,
+    onReportComment: (reply) => _report(post, reply: reply),
+    onBlockComment: (reply) => _block(post, reply: reply),
     replies: post.replies,
     moods: _moods,
     myMood: post.myMood,
@@ -423,6 +535,7 @@ class _CircleTabState extends State<CircleTab> {
     feelings: post.feelings,
     onSendReply: (draft) async {
       if (post.id == null) return null;
+      if (!await _ensureTerms()) return null;
       final updatedPost = await ApiService.respondToCirclePost(
         token: widget.user.token ?? '',
         postId: post.id!,

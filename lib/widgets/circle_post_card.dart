@@ -32,6 +32,10 @@ class CirclePostCard extends StatefulWidget {
   final bool mine;
   final VoidCallback? onDeletePost;
   final Future<void> Function(CircleReply reply)? onDeleteComment;
+  final VoidCallback? onReportPost;
+  final VoidCallback? onBlockPost;
+  final Future<void> Function(CircleReply reply)? onReportComment;
+  final Future<void> Function(CircleReply reply)? onBlockComment;
   final Future<dynamic> Function(CircleResponseDraft)? onSendReply;
 
   const CirclePostCard({
@@ -48,6 +52,10 @@ class CirclePostCard extends StatefulWidget {
     this.mine = false,
     this.onDeletePost,
     this.onDeleteComment,
+    this.onReportPost,
+    this.onBlockPost,
+    this.onReportComment,
+    this.onBlockComment,
     this.onSendReply,
   });
 
@@ -307,6 +315,16 @@ class _CirclePostCardState extends State<CirclePostCard> {
                 const SizedBox(width: 8),
                 _removeButton('Remove post', widget.onDeletePost!),
               ],
+              if (!widget.mine &&
+                  (widget.onReportPost != null ||
+                      widget.onBlockPost != null)) ...[
+                const SizedBox(width: 4),
+                _safetyMenu(
+                  what: 'post',
+                  onReport: widget.onReportPost,
+                  onBlock: widget.onBlockPost,
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 16),
@@ -525,6 +543,19 @@ class _CirclePostCardState extends State<CirclePostCard> {
                       'Remove comment',
                       () => widget.onDeleteComment!(reply),
                     ),
+                  if (!reply.mine &&
+                      reply.id != null &&
+                      (widget.onReportComment != null ||
+                          widget.onBlockComment != null))
+                    _safetyMenu(
+                      what: 'comment',
+                      onReport: widget.onReportComment == null
+                          ? null
+                          : () => widget.onReportComment!(reply),
+                      onBlock: widget.onBlockComment == null
+                          ? null
+                          : () => widget.onBlockComment!(reply),
+                    ),
                 ],
               ),
               const SizedBox(height: 2),
@@ -535,6 +566,57 @@ class _CirclePostCardState extends State<CirclePostCard> {
             ],
           ),
         ),
+      ],
+    );
+  }
+
+  /// Report and block, on every post and comment that is not the member's own.
+  Widget _safetyMenu({
+    required String what,
+    VoidCallback? onReport,
+    VoidCallback? onBlock,
+  }) {
+    return PopupMenuButton<String>(
+      tooltip: 'More options for this $what',
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 180),
+      color: t.card,
+      icon: Icon(Icons.more_horiz_rounded, color: t.muted, size: 20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      onSelected: (value) {
+        if (value == 'report') onReport?.call();
+        if (value == 'block') onBlock?.call();
+      },
+      itemBuilder: (_) => [
+        if (onReport != null)
+          PopupMenuItem(
+            value: 'report',
+            child: Row(
+              children: [
+                Icon(Icons.flag_outlined, color: t.text, size: 18),
+                const SizedBox(width: 10),
+                Text('Report $what', style: AppTypography.lato400(14, t.text)),
+              ],
+            ),
+          ),
+        if (onBlock != null)
+          PopupMenuItem(
+            value: 'block',
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.block_rounded,
+                  color: Color(0xFFD9534F),
+                  size: 18,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Block this member',
+                  style: AppTypography.lato400(14, const Color(0xFFD9534F)),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
