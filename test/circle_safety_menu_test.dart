@@ -46,16 +46,16 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Report post'), findsOneWidget);
-    expect(find.text('Block this member'), findsOneWidget);
+    expect(find.text('Flag this post'), findsOneWidget);
+    expect(find.text('See less from this mama'), findsOneWidget);
 
-    await tester.tap(find.text('Report post'));
+    await tester.tap(find.text('Flag this post'));
     await tester.pumpAndSettle();
     expect(reported, isTrue);
 
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Block this member'));
+    await tester.tap(find.text('See less from this mama'));
     await tester.pumpAndSettle();
     expect(blocked, isTrue);
   });
@@ -79,7 +79,7 @@ void main() {
     expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Report comment'));
+    await tester.tap(find.text('Flag this comment'));
     await tester.pumpAndSettle();
     expect(reported?.id, 1);
   });

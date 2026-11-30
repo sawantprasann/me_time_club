@@ -252,7 +252,6 @@ class _CircleTabState extends State<CircleTab> {
   }) async {
     final postId = post.id;
     if (postId == null) return;
-    if (!await confirmBlockMember(context, t) || !mounted) return;
     try {
       await ApiService.blockCircleAuthor(
         token: widget.user.token ?? '',
@@ -260,7 +259,7 @@ class _CircleTabState extends State<CircleTab> {
         commentId: reply?.id,
       );
       await _loadPosts(showSpinner: false);
-      _showMessage('Blocked. You won\'t see each other in Circle.', error: false);
+      _showMessage("You'll see less from this mama.", error: false);
     } on UnauthorizedException {
       return;
     } catch (e) {

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '../theme/tokens.dart';
 
-/// Reasons a member can give when reporting. The keys match the server.
+/// Reasons a member can give when flagging. The keys match the server.
+/// The two softer lines both send `other`; the label is stored in details.
 const List<(String, String)> kReportReasons = [
-  ('spam', 'Spam or advertising'),
-  ('harassment', 'Harassment or bullying'),
-  ('inappropriate', 'Inappropriate or offensive'),
-  ('self_harm', 'Self-harm or danger'),
+  ('spam', 'This feels like spam'),
+  ('inappropriate', 'The content feels inappropriate'),
+  ('harassment', 'This feels harmful or unkind'),
+  ('other', "It just doesn't feel right to me"),
   ('other', 'Something else'),
 ];
 
@@ -112,155 +113,158 @@ Future<bool> showCommunityGuidelines(BuildContext context, AppTokens t) async {
   return agreed == true;
 }
 
-/// Asks why the member is reporting. Returns null if they cancel.
+/// Asks why the member is flagging. Returns null if they leave.
+/// [what] is "post" or "comment"; the card copy stays the same for both.
 Future<ReportChoice?> showReportSheet(
   BuildContext context,
   AppTokens t, {
   required String what,
 }) {
-  String reason = kReportReasons.first.$1;
-  final details = TextEditingController();
+  assert(what.isNotEmpty);
+  var step = 0;
+  var key = kReportReasons.first.$1;
+  var label = kReportReasons.first.$2;
 
-  return showModalBottomSheet<ReportChoice>(
+  return showDialog<ReportChoice>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: t.card,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setSheet) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            24,
-            24,
-            16 + MediaQuery.of(ctx).viewInsets.bottom,
+      builder: (ctx, setSheet) {
+        final card = step == 0
+            ? _reasonList(
+                t,
+                onPick: (pickedKey, pickedLabel) => setSheet(() {
+                  key = pickedKey;
+                  label = pickedLabel;
+                  step = 1;
+                }),
+                onBack: () => Navigator.of(ctx).pop(),
+              )
+            : _flagConfirm(
+                t,
+                label: label,
+                onSend: () => Navigator.of(ctx).pop(ReportChoice(key, label)),
+                onCancel: () => Navigator.of(ctx).pop(),
+                onBack: () => setSheet(() => step = 0),
+              );
+        return Dialog(
+          backgroundColor: t.card,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: card,
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Report $what', style: AppTypography.playfair(20, t.text)),
-                const SizedBox(height: 6),
-                Text(
-                  'It will be hidden for you right away. We review reports within 24 hours.',
-                  style: AppTypography.lato400(13, t.muted, height: 1.5),
-                ),
-                const SizedBox(height: 12),
-                for (final option in kReportReasons)
-                  InkWell(
-                    onTap: () => setSheet(() => reason = option.$1),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        children: [
-                          Icon(
-                            reason == option.$1
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            color: reason == option.$1 ? t.accent : t.muted,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              option.$2,
-                              style: AppTypography.lato400(15, t.text),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: details,
-                  maxLength: 500,
-                  maxLines: 3,
-                  style: AppTypography.lato400(14, t.text),
-                  decoration: InputDecoration(
-                    hintText: 'Anything else we should know? (optional)',
-                    hintStyle: AppTypography.lato400(14, t.muted),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: t.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: t.accent),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(ctx).pop(
-                      ReportChoice(reason, details.text),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: t.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: Text(
-                      'Send report',
-                      style: AppTypography.lato700(14, Colors.white),
-                    ),
-                  ),
-                ),
-                Center(
-                  child: TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text(
-                      'Cancel',
-                      style: AppTypography.lato700(13, t.muted),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+        );
+      },
     ),
   );
 }
 
-/// Confirms blocking. Returns true when the member confirms.
-Future<bool> confirmBlockMember(BuildContext context, AppTokens t) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: t.card,
-      title: Text('Block this member?', style: AppTypography.playfair(18, t.text)),
-      content: Text(
-        'You won\'t see their posts or comments, and they won\'t see yours. '
-        'They aren\'t told. You can unblock them any time in Me → Blocked members.',
-        style: AppTypography.lato400(14, t.text, height: 1.6),
+Widget _reasonList(
+  AppTokens t, {
+  required void Function(String key, String label) onPick,
+  required VoidCallback onBack,
+}) {
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+        child: Text(
+          'HELP US UNDERSTAND',
+          style: AppTypography.lato700(11, t.muted).copyWith(letterSpacing: 1.1),
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text('Cancel', style: AppTypography.lato700(14, t.muted)),
+      for (final option in kReportReasons)
+        InkWell(
+          onTap: () => onPick(option.$1, option.$2),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: t.border)),
+            ),
+            child: Text(option.$2, style: AppTypography.lato400(16, t.text, height: 1.35)),
+          ),
+        ),
+      InkWell(
+        onTap: onBack,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: t.border)),
+          ),
+          child: Text('← Go back', style: AppTypography.lato400(15, t.muted)),
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _flagConfirm(
+  AppTokens t, {
+  required String label,
+  required VoidCallback onSend,
+  required VoidCallback onCancel,
+  required VoidCallback onBack,
+}) {
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text("You're flagging this as:", style: AppTypography.lato400(16, t.text)),
+        const SizedBox(height: 8),
+        Text('“$label”', style: AppTypography.cormorant600(22, t.accent, height: 1.2)),
+        const SizedBox(height: 14),
+        Text(
+          'Our team will review this quietly.\nThank you for keeping this space safe.',
+          style: AppTypography.lato400(15, t.muted, height: 1.45),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                onPressed: onSend,
+                style: FilledButton.styleFrom(
+                  backgroundColor: t.accent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text('Send flag', style: AppTypography.lato700(14, Colors.white)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: onCancel,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: t.text,
+                  side: BorderSide(color: t.border),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text('Cancel', style: AppTypography.lato700(14, t.text)),
+              ),
+            ),
+          ],
         ),
         TextButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(
-            'Block',
-            style: AppTypography.lato700(14, const Color(0xFFD9534F)),
+          onPressed: onBack,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.only(top: 8),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
+          child: Text('← Go back', style: AppTypography.lato400(13, t.muted)),
         ),
       ],
     ),
   );
-  return confirmed == true;
 }
 
 /// Asks permission before text is sent to the AI providers. Remembered once

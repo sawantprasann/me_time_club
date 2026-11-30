@@ -311,8 +311,14 @@ class _CirclePostCardState extends State<CirclePostCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: Text(widget.author, style: AppTypography.lato700(13, t.accent)),
+                child: Text(widget.author, style: AppTypography.lato400(14, t.accent)),
               ),
               const SizedBox(width: 12),
               Text(widget.time, style: AppTypography.lato400(12, t.muted)),
@@ -575,19 +581,21 @@ class _CirclePostCardState extends State<CirclePostCard> {
     );
   }
 
-  /// Report and block, on every post and comment that is not the member's own.
+  /// Flag and see-less, on every post and comment that is not the member's own.
   Widget _safetyMenu({
     required String what,
     VoidCallback? onReport,
     VoidCallback? onBlock,
   }) {
+    final itemColor = t.muted;
     return PopupMenuButton<String>(
       tooltip: 'More options for this $what',
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 180),
+      constraints: const BoxConstraints(minWidth: 220),
       color: t.card,
-      icon: Icon(Icons.more_horiz_rounded, color: t.muted, size: 20),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      elevation: 6,
+      icon: Icon(Icons.more_horiz_rounded, color: t.muted, size: 22),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       onSelected: (value) {
         if (value == 'report') onReport?.call();
         if (value == 'block') onBlock?.call();
@@ -598,9 +606,9 @@ class _CirclePostCardState extends State<CirclePostCard> {
             value: 'report',
             child: Row(
               children: [
-                Icon(Icons.flag_outlined, color: t.text, size: 18),
+                Icon(Icons.flag_outlined, color: itemColor, size: 18),
                 const SizedBox(width: 10),
-                Text('Report $what', style: AppTypography.lato400(14, t.text)),
+                Text('Flag this $what', style: AppTypography.lato400(15, t.text)),
               ],
             ),
           ),
@@ -609,16 +617,9 @@ class _CirclePostCardState extends State<CirclePostCard> {
             value: 'block',
             child: Row(
               children: [
-                const Icon(
-                  Icons.block_rounded,
-                  color: Color(0xFFD9534F),
-                  size: 18,
-                ),
+                Icon(Icons.block_outlined, color: itemColor, size: 18),
                 const SizedBox(width: 10),
-                Text(
-                  'Block this member',
-                  style: AppTypography.lato400(14, const Color(0xFFD9534F)),
-                ),
+                Text('See less from this mama', style: AppTypography.lato400(15, t.text)),
               ],
             ),
           ),
