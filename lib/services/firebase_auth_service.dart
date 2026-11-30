@@ -115,9 +115,22 @@ class FirebaseAuthService {
       rethrow;
     }
 
-    final credential = OAuthProvider(
-      'apple.com',
-    ).credential(idToken: apple.identityToken, rawNonce: rawNonce);
+    final identityToken = apple.identityToken;
+    if (identityToken == null || identityToken.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'missing-token',
+        message: 'Apple did not return a sign-in token.',
+      );
+    }
+    // Firebase Auth on iOS returns "accessToken or refreshToken is nil"
+    // (invalid-user-token) when this authorization code is omitted.
+    // Keep sign-in method "oauth" so the iOS plugin forwards accessToken;
+    // AppleAuthProvider drops it.
+    final credential = OAuthProvider('apple.com').credential(
+      idToken: identityToken,
+      rawNonce: rawNonce,
+      accessToken: apple.authorizationCode,
+    );
     final userCredential = await FirebaseAuth.instance.signInWithCredential(
       credential,
     );
