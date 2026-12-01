@@ -1,4 +1,4 @@
-package com.metimeclub.me_time_club
+package com.momtimeclub.app
 
 import android.content.ContentValues
 import android.os.Build
