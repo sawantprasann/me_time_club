@@ -50,6 +50,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "899718977367-84n25uk6rd5lmu147spr58tdmctvt5jm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.momtimeclub.app",
+            "certificate_hash": "6eec9d0eaf1beb8935e5b8d9a69254ccb1e91a0f"
+          }
+        },
+        {
+          "client_id": "899718977367-lsat9fj7vu3kifdpv1hnmo9uff0kg4m3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.momtimeclub.app",
+            "certificate_hash": "9bb5d14813de3a46897623cf74873bd0748bd2ba"
+          }
+        },
+        {
           "client_id": "899718977367-mjhs3lurg3547a85gidkpansh00abkb2.apps.googleusercontent.com",
           "client_type": 3
         }
