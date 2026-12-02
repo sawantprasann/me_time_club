@@ -73,6 +73,7 @@ class FirebaseAuthService {
     try {
       account = await google.authenticate();
     } on GoogleSignInException catch (e) {
+      debugPrint('GoogleSignInException code=${e.code.name} description=${e.description}');
       if (e.code == GoogleSignInExceptionCode.canceled) {
         throw SocialSignInCancelled();
       }
