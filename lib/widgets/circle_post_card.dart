@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../icons/app_icons.dart';
 import '../models/circle_response.dart';
+import '../services/api_service.dart';
 import '../theme/tokens.dart';
 import 'shared_widgets.dart';
 
@@ -32,6 +33,10 @@ class CirclePostCard extends StatefulWidget {
   final bool mine;
   final VoidCallback? onDeletePost;
   final Future<void> Function(CircleReply reply)? onDeleteComment;
+  final VoidCallback? onReportPost;
+  final VoidCallback? onBlockPost;
+  final Future<void> Function(CircleReply reply)? onReportComment;
+  final Future<void> Function(CircleReply reply)? onBlockComment;
   final Future<dynamic> Function(CircleResponseDraft)? onSendReply;
 
   const CirclePostCard({
@@ -48,6 +53,10 @@ class CirclePostCard extends StatefulWidget {
     this.mine = false,
     this.onDeletePost,
     this.onDeleteComment,
+    this.onReportPost,
+    this.onBlockPost,
+    this.onReportComment,
+    this.onBlockComment,
     this.onSendReply,
   });
 
@@ -269,10 +278,14 @@ class _CirclePostCardState extends State<CirclePostCard> {
         if (!_replyFocus.hasFocus) _replyFocus.requestFocus();
         _revealComposer();
       }
-    } catch (_) {
+    } on ReplyCancelled {
+      // Guidelines were dismissed. Keep the text and feeling chips as they were.
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _error = 'Your response could not be sent. Please try again.';
+          _error = e is ApiException
+              ? e.message
+              : 'Your response could not be sent. Please try again.';
         });
       }
     } finally {
@@ -298,14 +311,30 @@ class _CirclePostCardState extends State<CirclePostCard> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: t.accent, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: Text(widget.author, style: AppTypography.lato700(13, t.accent)),
+                child: Text(widget.author, style: AppTypography.lato400(14, t.accent)),
               ),
               const SizedBox(width: 12),
               Text(widget.time, style: AppTypography.lato400(12, t.muted)),
               if (widget.mine && widget.onDeletePost != null) ...[
                 const SizedBox(width: 8),
                 _removeButton('Remove post', widget.onDeletePost!),
+              ],
+              if (!widget.mine &&
+                  (widget.onReportPost != null ||
+                      widget.onBlockPost != null)) ...[
+                const SizedBox(width: 4),
+                _safetyMenu(
+                  what: 'post',
+                  onReport: widget.onReportPost,
+                  onBlock: widget.onBlockPost,
+                ),
               ],
             ],
           ),
@@ -525,6 +554,19 @@ class _CirclePostCardState extends State<CirclePostCard> {
                       'Remove comment',
                       () => widget.onDeleteComment!(reply),
                     ),
+                  if (!reply.mine &&
+                      reply.id != null &&
+                      (widget.onReportComment != null ||
+                          widget.onBlockComment != null))
+                    _safetyMenu(
+                      what: 'comment',
+                      onReport: widget.onReportComment == null
+                          ? null
+                          : () => widget.onReportComment!(reply),
+                      onBlock: widget.onBlockComment == null
+                          ? null
+                          : () => widget.onBlockComment!(reply),
+                    ),
                 ],
               ),
               const SizedBox(height: 2),
@@ -535,6 +577,52 @@ class _CirclePostCardState extends State<CirclePostCard> {
             ],
           ),
         ),
+      ],
+    );
+  }
+
+  /// Flag and see-less, on every post and comment that is not the member's own.
+  Widget _safetyMenu({
+    required String what,
+    VoidCallback? onReport,
+    VoidCallback? onBlock,
+  }) {
+    final itemColor = t.muted;
+    return PopupMenuButton<String>(
+      tooltip: 'More options for this $what',
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 220),
+      color: t.card,
+      elevation: 6,
+      icon: Icon(Icons.more_horiz_rounded, color: t.muted, size: 22),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      onSelected: (value) {
+        if (value == 'report') onReport?.call();
+        if (value == 'block') onBlock?.call();
+      },
+      itemBuilder: (_) => [
+        if (onReport != null)
+          PopupMenuItem(
+            value: 'report',
+            child: Row(
+              children: [
+                Icon(Icons.flag_outlined, color: itemColor, size: 18),
+                const SizedBox(width: 10),
+                Text('Flag this $what', style: AppTypography.lato400(15, t.text)),
+              ],
+            ),
+          ),
+        if (onBlock != null)
+          PopupMenuItem(
+            value: 'block',
+            child: Row(
+              children: [
+                Icon(Icons.block_outlined, color: itemColor, size: 18),
+                const SizedBox(width: 10),
+                Text('See less from this mama', style: AppTypography.lato400(15, t.text)),
+              ],
+            ),
+          ),
       ],
     );
   }

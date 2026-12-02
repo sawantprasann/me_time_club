@@ -9,6 +9,7 @@ import '../../models/user_profile.dart';
 import '../../services/api_service.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/voice_text_input.dart';
+import '../blocked_members_screen.dart';
 
 class MeTab extends StatefulWidget {
   final UserProfile user;
@@ -121,6 +122,28 @@ class _MeTabState extends State<MeTab> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Could not open the privacy policy. Please try again.'),
+      ),
+    );
+  }
+
+  Future<void> _openPage(String path, String failure) async {
+    final uri = Uri.parse('${ApiService.serverHost}$path');
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (error) {
+      debugPrint('[LINK ERROR] $error');
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure)));
+  }
+
+  void _openBlockedMembers() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlockedMembersScreen(
+          t: widget.t,
+          token: widget.user.token ?? '',
+        ),
       ),
     );
   }
@@ -479,12 +502,36 @@ class _MeTabState extends State<MeTab> {
               ),
             ),
             const SizedBox(height: 16),
-            GestureDetector(
-              onTap: _openPrivacyPolicy,
-              child: Text(
-                'Privacy Policy',
-                style: AppTypography.lato700(13, t.muted),
-              ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 18,
+              runSpacing: 10,
+              children: [
+                GestureDetector(
+                  onTap: _openBlockedMembers,
+                  child: Text(
+                    'Blocked members',
+                    style: AppTypography.lato700(13, t.muted),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => _openPage(
+                    '/support',
+                    'Could not open the support page. Please try again.',
+                  ),
+                  child: Text(
+                    'Support & Guidelines',
+                    style: AppTypography.lato700(13, t.muted),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _openPrivacyPolicy,
+                  child: Text(
+                    'Privacy Policy',
+                    style: AppTypography.lato700(13, t.muted),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
           ],

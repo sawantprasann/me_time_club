@@ -5,8 +5,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = java.util.Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+
 android {
-    namespace = "com.metimeclub.me_time_club"
+    namespace = "com.momtimeclub.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "29.0.13113456"
 
@@ -20,8 +27,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.metimeclub.me_time_club"
+        applicationId = "com.momtimeclub.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,11 +36,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // Release signing reads android/key.properties (git-ignored). Without it,
+        // release builds fall back to the debug key so `flutter run --release` works.
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
@@ -46,7 +67,7 @@ flutter {
 val googleServicesFile = file("google-services.json")
 if (
     googleServicesFile.exists() &&
-    googleServicesFile.readText().contains("\"package_name\": \"com.metimeclub.me_time_club\"")
+    googleServicesFile.readText().contains("\"package_name\": \"com.momtimeclub.app\"")
 ) {
     apply(plugin = "com.google.gms.google-services")
 }

@@ -13,6 +13,7 @@ import '../../widgets/app_logo.dart';
 import '../../widgets/gentle_read_post.dart';
 import '../../widgets/voice_text_input.dart';
 import '../../services/api_service.dart';
+import '../../services/ai_consent.dart';
 
 class HomeTab extends StatefulWidget {
   final UserProfile user;
@@ -279,6 +280,9 @@ class _HomeTabState extends State<HomeTab> {
 
   void _generate() async {
     if (_loading) return;
+    // The note is sent to AI services. Ask once before the first time.
+    if (!await AiConsent.ensure(context, widget.t)) return;
+    if (!mounted) return;
     _loading = true;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {});
