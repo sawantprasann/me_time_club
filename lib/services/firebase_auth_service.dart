@@ -25,6 +25,13 @@ class FirebaseAuthService {
 
   static Future<FirebaseIdentity> signIn(String provider) async {
     await _ensureInitialized();
+    // Firebase is only used to get a token for our backend, so start each
+    // sign-in clean. A leftover session (e.g. from an earlier Google sign-in)
+    // makes Android's Apple flow try to link instead, failing with
+    // PROVIDER_ALREADY_LINKED.
+    if (FirebaseAuth.instance.currentUser != null) {
+      await FirebaseAuth.instance.signOut();
+    }
     switch (provider) {
       case 'google':
         return _google();
@@ -97,7 +104,33 @@ class FirebaseAuthService {
     return _identity(userCredential.user, fallbackName: account.displayName);
   }
 
+  /// Android has no native Sign in with Apple, so Firebase runs Apple's web
+  /// sign-in in a browser tab. Needs the Apple provider's Services ID, Team ID,
+  /// Key ID and private key filled in under Firebase Authentication.
+  static Future<FirebaseIdentity> _appleAndroid() async {
+    final provider = AppleAuthProvider()
+      ..addScope('email')
+      ..addScope('name');
+    final UserCredential userCredential;
+    try {
+      userCredential = await FirebaseAuth.instance.signInWithProvider(provider);
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Apple sign-in (Android) code=${e.code} message=${e.message}');
+      if (e.code == 'web-context-canceled' || e.code == 'canceled') {
+        throw SocialSignInCancelled();
+      }
+      rethrow;
+    }
+    return _identity(
+      userCredential.user,
+      fallbackName: userCredential.user?.displayName,
+    );
+  }
+
   static Future<FirebaseIdentity> _apple() async {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return _appleAndroid();
+    }
     final rawNonce = _randomNonce();
     final nonce = _sha256(rawNonce);
     final AuthorizationCredentialAppleID apple;

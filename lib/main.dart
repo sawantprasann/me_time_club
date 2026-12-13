@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'services/api_service.dart';
 import 'theme/tokens.dart';
@@ -17,8 +19,25 @@ import 'screens/tabs/journal_tab.dart';
 import 'screens/tabs/circle_tab.dart';
 import 'screens/tabs/me_tab.dart';
 
+const _bundledFontLicenses = [
+  'lato',
+  'playfairdisplay',
+  'cormorantgaramond',
+  'dmserifdisplay',
+];
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Fonts ship inside the app (assets/google_fonts), so never download them.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(() async* {
+    for (final name in _bundledFontLicenses) {
+      final license = await rootBundle.loadString(
+        'assets/google_fonts/OFL-$name.txt',
+      );
+      yield LicenseEntryWithLineBreaks(['google_fonts'], license);
+    }
+  });
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
