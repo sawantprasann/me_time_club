@@ -8,7 +8,9 @@ import 'theme/tokens.dart';
 import 'icons/app_icons.dart';
 import 'models/user_profile.dart';
 import 'widgets/app_logo.dart';
+import 'widgets/beta_widgets.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/auth/reset_password_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/tabs/home_tab.dart';
 import 'screens/tabs/calendar_tab.dart';
@@ -29,6 +31,33 @@ void main() {
 class MeTimeClubApp extends StatelessWidget {
   const MeTimeClubApp({super.key});
 
+  static final _navigatorKey = GlobalKey<NavigatorState>();
+  static final _rootKey = GlobalKey<_AppRootState>();
+
+  static Route<void> _homeRoute() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/'),
+    builder: (_) => AppRoot(key: _rootKey),
+  );
+
+  /// Links from emails arrive here as route names.
+  static Route<void>? _onGenerateRoute(RouteSettings settings) {
+    if (settings.name == '/') return _homeRoute();
+    final token = ResetPasswordScreen.tokenFrom(settings.name);
+    if (token == null) return null;
+    return MaterialPageRoute<void>(
+      // The token is a secret, so keep it out of the route name.
+      settings: const RouteSettings(name: ResetPasswordScreen.path),
+      builder:
+          (_) => ResetPasswordScreen(
+            token: token,
+            onClose: (changed) {
+              _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+              if (changed) _rootKey.currentState?._showLoginIfSignedOut();
+            },
+          ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -43,7 +72,13 @@ class MeTimeClubApp extends StatelessWidget {
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         child: child!,
       ),
-      home: const AppRoot(),
+      navigatorKey: _navigatorKey,
+      onGenerateRoute: _onGenerateRoute,
+      onGenerateInitialRoutes: (name) {
+        final linked =
+            name == '/' ? null : _onGenerateRoute(RouteSettings(name: name));
+        return [_homeRoute(), if (linked != null) linked];
+      },
     );
   }
 }
@@ -61,6 +96,7 @@ class _AppRootState extends State<AppRoot> {
   int _calendarRefreshCount = 0;
   int _journalRefreshCount = 0;
   int _circleRefreshCount = 0;
+  int _betaRequestCount = 0;
   bool _night = false;
   final Map<int, DailyPageContent> _dailyPages = {};
   bool _loadingSession = true;
@@ -216,6 +252,22 @@ class _AppRootState extends State<AppRoot> {
     }
   }
 
+  void _showLoginIfSignedOut() {
+    if (_user != null) return;
+    setState(() {
+      _pendingUser = null;
+      _authNotice = null;
+      _showLogin = true;
+    });
+  }
+
+  void _openBetaCard() {
+    setState(() {
+      _betaRequestCount++;
+      _tab = 'me';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     // System UI overlay based on theme
@@ -316,21 +368,34 @@ class _AppRootState extends State<AppRoot> {
           const AppLogo(size: 30),
           const SizedBox(width: 10),
           // Brand + subtitle
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _tab == 'home' ? 'Me Time Club' : _tabTitle,
-                style: AppTypography.playfair(_tab == 'home' ? 17 : 16, t.text),
-              ),
-              if (_tab == 'home')
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  'Your daily sanctuary',
-                  style: AppTypography.cormorantItalic(11, t.accent),
+                  _tab == 'home' ? 'Me Time Club' : _tabTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.playfair(
+                    _tab == 'home' ? 17 : 16,
+                    t.text,
+                  ),
                 ),
-            ],
+                if (_tab == 'home')
+                  Text(
+                    'Your daily sanctuary',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.cormorantItalic(11, t.accent),
+                  ),
+              ],
+            ),
           ),
-          const Spacer(),
+          if (_tab == 'home') ...[
+            const SizedBox(width: 8),
+            BetaBadge(onTap: _openBetaCard),
+            const SizedBox(width: 8),
+          ],
           // Day/Night toggle
           GestureDetector(
             onTap: _toggleNight,
@@ -440,6 +505,7 @@ class _AppRootState extends State<AppRoot> {
           t: t,
           onUpdateUser: _onUpdateUser,
           onLogout: _onLogout,
+          betaRequest: _betaRequestCount,
         ),
       ],
     );

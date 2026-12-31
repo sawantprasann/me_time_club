@@ -4,6 +4,7 @@ import '../../models/user_profile.dart';
 import '../../widgets/voice_text_input.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/beta_widgets.dart';
 import '../../services/api_service.dart';
 import '../../widgets/social_sign_in_buttons.dart';
 
@@ -137,113 +138,123 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           // Screen contents wrapped in SafeArea
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-              child: Column(
-                children: [
-                  const Spacer(flex: 3),
-                  const AppLogo(size: 72),
-                  const SizedBox(height: 16),
-                  // Brand Title
-                  Text(
-                    'Me Time Club',
-                    style: AppTypography.playfair(38, const Color(0xFFF5F0E8)),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 10),
-                  // Subtitle
-                  Text(
-                    'Your daily sanctuary.',
-                    style: AppTypography.cormorantItalic(
-                      20,
-                      const Color(0xFFC4945A),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  // Line divider
-                  Container(
-                    margin: const EdgeInsets.symmetric(vertical: 20),
-                    width: 44,
-                    height: 1.5,
-                    color: const Color(0xFFB8706A).withValues(alpha: 0.6),
-                  ),
-                  // Description
-                  Text(
-                    'A calm, intelligent companion for every\nseason of motherhood.',
-                    style: AppTypography.lato400(
-                      14.5,
-                      const Color(0xFFF5F0E8).withValues(alpha: 0.8),
-                      height: 1.6,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const Spacer(flex: 2),
-                  // CTA button
-                  GestureDetector(
-                    onTap: _next,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB8706A).withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(
-                              0xFFB8706A,
-                            ).withValues(alpha: 0.33),
-                            blurRadius: 20,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Text(
-                          'Welcome to Me Time Club',
-                          style: AppTypography.playfair(17, Colors.white),
+            // Fills the screen, and scrolls when a phone is too short to fit it.
+            child: CustomScrollView(
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+                    child: Column(
+                      children: [
+                        const Spacer(flex: 3),
+                        const AppLogo(size: 72),
+                        const SizedBox(height: 16),
+                        // Brand Title
+                        Text(
+                          'Me Time Club',
+                          style: AppTypography.playfair(38, const Color(0xFFF5F0E8)),
+                          textAlign: TextAlign.center,
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        // Subtitle
+                        Text(
+                          'Your daily sanctuary.',
+                          style: AppTypography.cormorantItalic(
+                            20,
+                            const Color(0xFFC4945A),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 14),
+                        const BetaBadge(),
+                        // Line divider
+                        Container(
+                          margin: const EdgeInsets.symmetric(vertical: 20),
+                          width: 44,
+                          height: 1.5,
+                          color: const Color(0xFFB8706A).withValues(alpha: 0.6),
+                        ),
+                        // Description
+                        Text(
+                          'A calm, intelligent companion for every\nseason of motherhood.',
+                          style: AppTypography.lato400(
+                            14.5,
+                            const Color(0xFFF5F0E8).withValues(alpha: 0.8),
+                            height: 1.6,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const Spacer(flex: 2),
+                        // CTA button
+                        GestureDetector(
+                          onTap: _next,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFB8706A).withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFFB8706A,
+                                  ).withValues(alpha: 0.33),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Continue with email',
+                                style: AppTypography.playfair(17, Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        SocialSignInButtons(
+                          onSuccess: (user, profileComplete) {
+                            if (profileComplete) {
+                              widget.onComplete(user);
+                            } else {
+                              setState(() {
+                                _socialUser = user;
+                                _name = user.name;
+                                _step = 1;
+                                _errorMessage = null;
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        GestureDetector(
+                          onTap: widget.onNavigateToLogin,
+                          child: Text(
+                            'Already a member? Sign In',
+                            style: AppTypography.lato400(
+                              14,
+                              const Color(0xFFC4945A),
+                            ).copyWith(decoration: TextDecoration.underline),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Meet Chamomile ✦ She is waiting for you',
+                          style: AppTypography.lato300(
+                            11,
+                            const Color(0xFFF5F0E8).withValues(alpha: 0.6),
+                            height: 1.5,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  SocialSignInButtons(
-                    onSuccess: (user, profileComplete) {
-                      if (profileComplete) {
-                        widget.onComplete(user);
-                      } else {
-                        setState(() {
-                          _socialUser = user;
-                          _name = user.name;
-                          _step = 1;
-                          _errorMessage = null;
-                        });
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  GestureDetector(
-                    onTap: widget.onNavigateToLogin,
-                    child: Text(
-                      'Already a member? Sign In',
-                      style: AppTypography.lato400(
-                        14,
-                        const Color(0xFFC4945A),
-                      ).copyWith(decoration: TextDecoration.underline),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Meet Chamomile ✦ She is waiting for you',
-                    style: AppTypography.lato300(
-                      11,
-                      const Color(0xFFF5F0E8).withValues(alpha: 0.6),
-                      height: 1.5,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],

@@ -7,6 +7,7 @@ import '../../theme/tokens.dart';
 import '../../icons/app_icons.dart';
 import '../../models/user_profile.dart';
 import '../../services/api_service.dart';
+import '../../widgets/beta_widgets.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/voice_text_input.dart';
 import '../blocked_members_screen.dart';
@@ -17,12 +18,17 @@ class MeTab extends StatefulWidget {
   final Function(UserProfile) onUpdateUser;
   final VoidCallback onLogout;
 
+  /// Increases each time the Beta button is tapped, to bring the Beta card
+  /// into view.
+  final int betaRequest;
+
   const MeTab({
     super.key,
     required this.user,
     required this.t,
     required this.onUpdateUser,
     required this.onLogout,
+    this.betaRequest = 0,
   });
 
   @override
@@ -30,6 +36,10 @@ class MeTab extends StatefulWidget {
 }
 
 class _MeTabState extends State<MeTab> {
+  static const _supportEmail = 'hello@momtimeclub.com';
+  static const _websiteUrl = 'https://www.momtimeclub.com';
+
+  final _betaCardKey = GlobalKey();
   bool _editing = false;
   String? _activeLetter; // null | 'pre' | 'future'
   final Map<String, String> _letters = {'pre': '', 'future': ''};
@@ -82,7 +92,26 @@ class _MeTabState extends State<MeTab> {
   @override
   void didUpdateWidget(covariant MeTab oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.betaRequest != oldWidget.betaRequest) _showBetaCard();
     if (!_editing) _syncFromUser();
+  }
+
+  void _showBetaCard() {
+    if (_activeLetter != null) {
+      // Leaving the letter editor: don't lose text still waiting to autosave.
+      if (_letterSaveTimer?.isActive ?? false) _saveLetter();
+      _activeLetter = null;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cardContext = _betaCardKey.currentContext;
+      if (!mounted || cardContext == null) return;
+      Scrollable.ensureVisible(
+        cardContext,
+        alignment: 0.05,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   void _syncFromUser() {
@@ -126,8 +155,15 @@ class _MeTabState extends State<MeTab> {
     );
   }
 
-  Future<void> _openPage(String path, String failure) async {
-    final uri = Uri.parse('${ApiService.serverHost}$path');
+  Future<void> _openPage(String path, String failure) =>
+      _openUri(Uri.parse('${ApiService.serverHost}$path'), failure);
+
+  Future<void> _openEmail(String subject) => _openUri(
+    Uri.parse('mailto:$_supportEmail?subject=${Uri.encodeComponent(subject)}'),
+    'No email app found. Please write to us at $_supportEmail.',
+  );
+
+  Future<void> _openUri(Uri uri, String failure) async {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
     } catch (error) {
@@ -433,7 +469,23 @@ class _MeTabState extends State<MeTab> {
             (v) => setState(() => _hardshipsText = v),
             'Add anything that is not in the tags…',
           ),
-          const SizedBox(height: 24),
+          BetaInviteCard(key: _betaCardKey, t: t),
+          if (!_editing) ...[
+            _buildLinkRow(
+              'Help and support',
+              _supportEmail,
+              () => _openEmail('Me Time Club support'),
+            ),
+            _buildLinkRow(
+              'Our website',
+              'momtimeclub.com',
+              () => _openUri(
+                Uri.parse(_websiteUrl),
+                'Could not open our website. Please try again.',
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           // Private Letters
           Text('PRIVATE LETTERS', style: AppTypography.sectionLabel(t.muted)),
           const SizedBox(height: 12),
@@ -536,6 +588,33 @@ class _MeTabState extends State<MeTab> {
             const SizedBox(height: 8),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildLinkRow(String title, String subtitle, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AppCard(
+        t: t,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTypography.lato700(14, t.text)),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: AppTypography.lato400(12, t.muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            AppIcons.chevRight(c: t.muted, s: 16),
+          ],
+        ),
       ),
     );
   }
@@ -722,9 +801,9 @@ class _MeTabState extends State<MeTab> {
           : Text(
             _bio.isEmpty ? 'Not shared yet.' : _bio,
             style: AppTypography.lato400(
-              16,
+              _bio.isEmpty ? 13 : 14,
               _bio.isEmpty ? t.muted : t.text,
-              height: 1.6,
+              height: 1.5,
             ),
           ),
     );
@@ -812,7 +891,7 @@ class _MeTabState extends State<MeTab> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     note.trim(),
-                    style: AppTypography.lato400(16, t.text, height: 1.5),
+                    style: AppTypography.lato400(14, t.text, height: 1.5),
                   ),
                 ));
 
@@ -873,29 +952,15 @@ class _MeTabState extends State<MeTab> {
   }
 
   Widget _sectionWrapper(String title, Widget child) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 10),
+    return AppCard(
+      t: t,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 3,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: t.accent,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                title.toUpperCase(),
-                style: AppTypography.sectionLabel(t.muted),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
+          Text(title, style: AppTypography.lato700(14, t.text)),
+          SizedBox(height: _editing ? 10 : 6),
           child,
         ],
       ),
@@ -907,7 +972,7 @@ class _MeTabState extends State<MeTab> {
       title,
       Text(
         text,
-        style: AppTypography.lato400(16, t.muted, height: 1.5),
+        style: AppTypography.lato400(13, t.muted, height: 1.5),
       ),
     );
   }
