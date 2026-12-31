@@ -35,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+    - assets/google_fonts/
     - ios/Runner/GoogleService-Info.plist
 
 flutter_launcher_icons:
