@@ -272,6 +272,93 @@ class ApiService {
     }
   }
 
+  /// Asks the server to email a password reset link.
+  /// Returns the server's message, which is the same whether or not the
+  /// email has an account.
+  static Future<String> requestPasswordReset({required String email}) async {
+    final url = '$baseUrl/password';
+    final address = email.trim();
+    try {
+      final response = await http
+          .post(
+            Uri.parse(url),
+            headers: {
+              'accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'user': {'email': address},
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+      print('[API RESPONSE] ${response.statusCode} POST $url');
+
+      final decoded = jsonDecode(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return decoded['message'] as String? ??
+            "If that email has an account, we've sent a link to reset the password.";
+      }
+      throw ApiException(
+        decoded['error'] as String? ??
+            'Could not send the link. Please try again.',
+      );
+    } on ApiException {
+      rethrow;
+    } on http.ClientException {
+      throw ApiException(
+        'Network error: Please check your internet connection.',
+      );
+    } catch (e) {
+      print('[API ERROR] Password reset: $e');
+      throw ApiException('Could not send the link. Please try again.');
+    }
+  }
+
+  /// Saves a new password using the token from the reset email.
+  static Future<void> resetPassword({
+    required String token,
+    required String password,
+  }) async {
+    final url = '$baseUrl/password';
+    try {
+      final response = await http
+          .patch(
+            Uri.parse(url),
+            headers: {
+              'accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'user': {
+                'reset_password_token': token,
+                'password': password,
+                'password_confirmation': password,
+              },
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+      print('[API RESPONSE] ${response.statusCode} PATCH $url');
+      if (response.statusCode >= 200 && response.statusCode < 300) return;
+
+      final decoded = jsonDecode(response.body);
+      throw ApiException(
+        response.statusCode == 404
+            ? 'Could not save the password. Please try again later.'
+            : decoded['error'] as String? ??
+                'Could not save the password. Please try again.',
+      );
+    } on ApiException {
+      rethrow;
+    } on http.ClientException {
+      throw ApiException(
+        'Network error: Please check your internet connection.',
+      );
+    } catch (e) {
+      print('[API ERROR] New password: $e');
+      throw ApiException('Could not save the password. Please try again.');
+    }
+  }
+
   /// Signs in with a Firebase ID token from Google or Apple.
   /// Throws [ApiException] with code `name_required` when Apple did not send a name.
   static Future<FirebaseLoginResult> loginWithFirebase({

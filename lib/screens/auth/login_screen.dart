@@ -3,6 +3,7 @@ import '../../theme/tokens.dart';
 import '../../services/api_service.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../widgets/app_logo.dart';
+import '../../widgets/forgot_password_dialog.dart';
 import '../../widgets/social_sign_in_buttons.dart';
 import '../../models/user_profile.dart';
 
@@ -49,6 +50,17 @@ class _LoginScreenState extends State<LoginScreen> {
     return RegExp(
       r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
     ).hasMatch(email);
+  }
+
+  void _openForgotPassword() {
+    showDialog<void>(
+      context: context,
+      builder:
+          (_) => ForgotPasswordDialog(
+            initialEmail: _emailController.text.trim(),
+            isValidEmail: _isValidEmail,
+          ),
+    );
   }
 
   Future<void> _submit() async {
@@ -353,6 +365,23 @@ class _LoginScreenState extends State<LoginScreen> {
                                 }
                                 return null;
                               },
+                            ),
+
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: GestureDetector(
+                                onTap: _loading ? null : _openForgotPassword,
+                                child: Text(
+                                  'Forgot password?',
+                                  style: AppTypography.lato400(
+                                    14,
+                                    const Color(0xFFC4945A),
+                                  ).copyWith(
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
                             ),
 
                             // Error Display
